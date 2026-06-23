@@ -37,7 +37,7 @@ class Program
         }        
 
         //заполняем Словарь 5..8 элементами с value 1...299
-        int maxCount = _rnd.Next(5, 9);  
+        int maxCount = _rnd.Next(5, 9);
         for (int i = 0; i < maxCount; i++)
         {
             storage.Add(things[i], _rnd.Next(1, 300));
@@ -59,7 +59,7 @@ class Program
                 Console.SetCursorPosition(0, Console.CursorTop - 4);
                 Console.Write(new string(' ', Console.WindowWidth * 4));
                 Console.SetCursorPosition(0, Console.CursorTop - 4);
-            }            
+            }
         }
         // Локальная функция для показа меню
         void ShowMenu(bool isMenuShort)
@@ -91,7 +91,7 @@ class Program
                 isStorageEmptyMessage = false; //сообщение что склад пуст не показано
 
                 //добавляем
-                string str = InputString("название для добавления (не больше 20 симв.)", things, 20);                
+                string str = InputString("название для добавления (не больше 20 симв.)", things, 20);
 
                 if (storage.ContainsKey(str)) 
                     Console.WriteLine($"\"{str}\" уже есть на складе. Значит добавим к ним.");
@@ -150,7 +150,7 @@ class Program
                     storage[str] -= count; //вычтем у элемента Словаря 
                     if (storage[str] <= 0)
                     {
-                        Console.Write($"\"{str}\" полностью списаны!");                        
+                        Console.Write($"\"{str}\" полностью списаны!");
                         string dopText = storage[str] < 0 ? $" Немного не хватило даже ({storage[str] * -1} шт.)" : "";
                         Console.Write(dopText);
 
@@ -177,7 +177,7 @@ class Program
             {                
                 if (isMenuShort) continue; //если меню короткое, значит этот пункт уже выбран
                 DeleteMenu(isMenuShort); //стираем меню
-                isMenuShort = true; //меню теперь короткое!                
+                isMenuShort = true; //меню теперь короткое!
                 isStorageEmptyMessage = false; //сообщение что склад пуст не показано
 
                 Console.WriteLine("            склад:          ");
