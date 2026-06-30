@@ -16,12 +16,13 @@ class Program
 
     static void Main()
     {
-        Console.WriteLine("2. Складской учёт");
+        Console.WriteLine("2. Склад");
         Console.WriteLine("___________________________________");
 
         // Создаём словарь storage
         Dictionary<string, int> storage = new Dictionary<string, int>();
         string[] things = new string[20] { "Смартфон", "Матрас", "Наушники", "Кресло", "Монитор", "Мышь", "Клавиатура", "Колонки", "Подушка", "Вентилятор", "Стол", "Блок питания", "Стул", "Табуретка", "Микрофон", "Настольная лампа", "Полка", "Вэб камера", "Джойстик", "Одеяло" };
+        //string[] groceries = new string[20] { "Хлеба кусок", "Пакет молока", "Печенинка", "Сыра 100 г", "Мороженка", "Мышь", "Клавиатура", "Колонки", "Подушка", "Вентилятор", "Стол", "Блок питания", "Стул", "Табуретка", "Микрофон", "Настольная лампа", "Полка", "Вэб камера", "Джойстик", "Одеяло" };
 
         //Случайно перемешиваем исходный массив (Алгоритм Фишера-Йетса)
         for (int i = 0; i < things.Length - 1; i++)
@@ -44,54 +45,60 @@ class Program
         }
 
         // Локальная функция для очистки меню
-        void DeleteMenu(bool isMenuShort)
+        void DeleteMenu()
         {
             WindowRestore();
             //стираем меню
-            if (isMenuShort) //меню короткое?
-            {
-                Console.SetCursorPosition(0, Console.CursorTop - 3);
-                Console.Write(new string(' ', Console.WindowWidth * 3));
-                Console.SetCursorPosition(0, Console.CursorTop - 3);
-            }
-            else
-            {
-                Console.SetCursorPosition(0, Console.CursorTop - 4);
-                Console.Write(new string(' ', Console.WindowWidth * 4));
-                Console.SetCursorPosition(0, Console.CursorTop - 4);
-            }
+            Console.SetCursorPosition(0, Console.CursorTop - 3);
+            Console.Write(new string(' ', Console.WindowWidth * 3));
+            Console.SetCursorPosition(0, Console.CursorTop - 3);            
         }
-        // Локальная функция для показа меню
-        void ShowMenu(bool isMenuShort)
+        // Локальная функция для показа только меню
+        void ShowMenu()
         {
-            WindowRestore();
             Console.ForegroundColor = ConsoleColor.DarkGray;
-            if (!isMenuShort)
-                Console.WriteLine("key  Показать все товары ");
             Console.WriteLine("+    Добавить / Обновить товар ");
             Console.WriteLine("-    Списать (продать) товар ");
             Console.WriteLine("4    Выйти из программы ");
             Console.ResetColor();
         }
-        //если показан список товаров на экране, то меню должно отображаться без первого пункта, т.е. укороченным
-        bool isMenuShort = false;  //но на данный момент меню не короткое
-        bool isStorageEmptyMessage = false; //(флаг) сообщение что склад пуст показано?
+        // Локальная функция для показа меню и содержимого
+        void ShowStorage()
+        {
+            WindowRestore();
+            Console.WriteLine("            склад:          ");
+            if (storage.Count == 0)
+                Console.WriteLine("склад пуст :(" + "\n");
+            else
+            {
+                foreach (KeyValuePair<string, int> pair in storage)
+                {
+                    // У каждой пары есть свойства Key и Value
+                    Console.WriteLine($"{pair.Key + ":",-23}{pair.Value,6} шт.");
+                }
+                Console.WriteLine();
+            }
 
-        ShowMenu(isMenuShort);
+            ShowMenu();
+        }        
+
+        bool isStorageEmptyMessage = false; //(флаг) сообщение что склад пуст показано?
+        ShowStorage();
+
 
         while (true) //////////пользователь работает
         {
             WindowRestore();
             char key = Console.ReadKey(true).KeyChar;
 
+
             if (key == '+') //******************добавить товар**********************************************
-            {                
-                DeleteMenu(isMenuShort); //стираем меню                
-                isMenuShort = false; //меню теперь не короткое
+            {
+                DeleteMenu(); //стираем меню
                 isStorageEmptyMessage = false; //сообщение что склад пуст не показано
 
                 //добавляем
-                string str = InputString("название для добавления (не больше 20 симв.)", things, 20);
+                string str = InputStringWithHints("название для добавления (либо Стрелку вниз)", things, 20);
 
                 if (storage.ContainsKey(str)) 
                     Console.WriteLine($"\"{str}\" уже есть на складе. Значит добавим к ним.");
@@ -113,31 +120,29 @@ class Program
                         storage[str] = count;  //добавим в Словарь
                     Console.WriteLine($"добавлены {count} \"{str}\"" + "\n");
                 }
-                ShowMenu(isMenuShort);
+                ShowStorage();
             }
 
 
             else if (key == '-') //******************списать товар******************************************
             {
-                DeleteMenu(isMenuShort); //стираем меню
-                isMenuShort = false; //меню теперь не короткое
-
+                DeleteMenu(); //стираем меню
                 if (storage.Count == 0)
                 {
                     if (!isStorageEmptyMessage)
                         Console.WriteLine("нечего списывать, лучше добавь" + "\n");
                     isStorageEmptyMessage = true;
-                    ShowMenu(isMenuShort);
+                    ShowMenu();
                     continue;
                 }
                 
-                string str = InputString("название для списания (не больше 20 симв.)", storage.Keys.ToArray(), 20);
+                string str = InputStringWithHints("название для списания (либо Стрелку вниз)", storage.Keys.ToArray(), 20);
 
                 //товара нет в словаре storage?
                 if (!storage.ContainsKey(str))
                 {
                     Console.WriteLine($"\"{str}\" на складе нет.." + "\n");
-                    ShowMenu(isMenuShort);
+                    ShowStorage();
                     continue;
                 }
 
@@ -160,7 +165,7 @@ class Program
                     else Console.WriteLine($"списаны {count} \"{str}\"");
                 }
                 Console.WriteLine();
-                ShowMenu(isMenuShort);
+                ShowStorage();
             }
 
 
@@ -170,30 +175,7 @@ class Program
                 Console.WriteLine("\n" + "        пока! ");
                 System.Threading.Thread.Sleep(1400);
                 break;
-            }
-
-
-            else //******************показать список товаров************************************************
-            {                
-                if (isMenuShort) continue; //если меню короткое, значит этот пункт уже выбран
-                DeleteMenu(isMenuShort); //стираем меню
-                isMenuShort = true; //меню теперь короткое!
-                isStorageEmptyMessage = false; //сообщение что склад пуст не показано
-
-                Console.WriteLine("            склад:          ");
-                if (storage.Count == 0)
-                    Console.WriteLine("склад пуст :(" + "\n");
-                else
-                {
-                    foreach (KeyValuePair<string, int> pair in storage)
-                    {
-                        // У каждой пары есть свойства Key и Value
-                        Console.WriteLine($"{pair.Key + ":", -23}{pair.Value, 6} шт.");
-                    }
-                    Console.WriteLine();
-                }
-                ShowMenu(isMenuShort);
-            }
+            }            
         }
     }
 
@@ -348,6 +330,127 @@ class Program
         }        
         return str;
     }
+    static string InputStringWithHints(string inputName, string[] hints, int max = 60)
+    {
+        string str = "";
+        int hintsIndex = -1; // Индекс подсказки
+        int startingCursorTop = Console.CursorTop; // Запоминаем, где начинается строка ввода
+        Console.Write($"введи {inputName}: ");
+
+        // ЦИКЛ 2: Посимвольный ввод и сборка строки
+        while (true)
+        {
+            // ЦИКЛ 1: Сбор букв до нажатия Enter
+            while (true)
+            {
+                WindowRestore();
+                var keyInfo = Console.ReadKey(true);
+
+                // нажат ENTER — завершаем ввод
+                if (keyInfo.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine(); // Переводим каретку на новую строку, как обычный ReadLine
+                    break;
+                }
+
+                // нажата СТРЕЛКА ВНИЗ — листаем подсказки
+                else if (keyInfo.Key == ConsoleKey.DownArrow)
+                {
+                    if (hints == null || hints.Length == 0) continue;
+
+                    // Листаем индекс по кругу
+                    hintsIndex++;
+                    if (hintsIndex >= hints.Length) hintsIndex = 0;
+
+                    // Стираем старый ввод с экрана
+                    ClearUserErrors(startingCursorTop, inputName, "", 0);
+
+                    // Подставляем значение из массива
+                    str = hints[hintsIndex];
+
+                    // Печатаем новую подсказку
+                    Console.Write(str);
+                }
+
+                // нажат BACKSPACE — удаляем символ
+                else if (keyInfo.Key == ConsoleKey.Backspace)
+                {
+                    if (str.Length > 0)
+                    {
+                        // Удаляем последний символ из нашей строки
+                        str = str.Substring(0, str.Length - 1);
+
+                        // Стираем символ на экране (сдвиг назад, пробел, сдвиг назад)
+                        Console.Write("\b \b");
+                    }
+                }
+
+                // нажата обычная буква или знак — печатаем
+                else if (!char.IsControl(keyInfo.KeyChar))
+                {
+                    str += keyInfo.KeyChar;
+                    Console.Write(keyInfo.KeyChar);
+                }
+            }
+
+            //ЦИКЛ 2: Валидация строки
+            
+            //если чистый enter, то Рандом
+            if (str.Length == 0)
+            {
+                // если массив забыли заполнить или он пустой
+                if (hints == null || hints.Length == 0)
+                {
+                    str = $"Объект {_rnd.Next(1, 1000)}";
+                }
+                else
+                {
+                    int number = _rnd.Next(0, hints.Length);
+                    str = hints[number];
+                }
+                ClearUserErrors(startingCursorTop, inputName, "", 0);
+                Console.Write(str + "\n");
+                break;
+            }
+
+            // Если одни пробелы       
+            if (string.IsNullOrWhiteSpace(str))
+            {
+                ClearUserErrors(startingCursorTop, inputName, "   введи чё-нибудь, или нажми Enter или Стрелку вниз");
+                str = "";
+                continue; // Возврат в начало цикла для нового ввода
+            }
+
+            //Чистим строку
+            str = str.Trim();
+            //только первая буква заглавная
+            str = str.ToLower();
+            str = str.Substring(0, 1).ToUpper() + str.Substring(1);
+            //разбиваем строку по пробелам, игнорируя пустые элементы
+            string[] words = str.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            //сшиваем слова обратно, разделяя их ОДНИМ пробелом
+            str = string.Join(" ", words);
+
+            if (str.Length > max)
+            {
+                ClearUserErrors(startingCursorTop, inputName, $"   -название не больше {max} символов!-");
+                str = "";
+                continue; // Возврат в начало цикла для нового ввода
+            }
+            if (!str.Any(char.IsLetter))
+            {
+                ClearUserErrors(startingCursorTop, inputName, $"   -буквы тоже должны быть в названии!-");
+                str = "";
+                continue; // Возврат в начало цикла для нового ввода
+            }
+
+            ClearUserErrors(startingCursorTop, inputName, "", 0);
+            Console.Write(str + "\n");
+            break;
+        }
+
+        return str;
+    }
 
     // функция для очистки ВСЕХ неверных данных введённых пользователем и вывода временного сообщения об ошибке
     static void ClearUserErrors(int startingCursorTop, string inputName, string errorMessage = "   -Неверно! Читай внимательнее!-", int pauseTime = 1900)
@@ -410,7 +513,54 @@ class Program
         }
 
     }
+    static string CleanForSearch(string str)
+    {
+        if (string.IsNullOrEmpty(str)) return "";
+        // Оставляем только буквы и цифры, переводим в нижний регистр
+        return new string(str.Where(char.IsLetterOrDigit).ToArray()).ToLower();
+    }
+    static int FindBestHints(string str, string[] hints, int currentIndex)
+    {
+        string strClean = CleanForSearch(str);
 
-    
+        // Если ничего не введено, просто листаем по порядку
+        if (string.IsNullOrEmpty(strClean))
+        {
+            int nextIndex = currentIndex + 1;
+            return nextIndex >= hints.Length ? 0 : nextIndex;
+        }
+
+        // Список для хранения подходящих кандидатов: (Индекс в массиве, Индекс вхождения подстроки)
+        var candidates = new List<(int arrayIndex, int matchIndex)>();
+
+        for (int i = 0; i < hints.Length; i++)
+        {
+            string hintClean = CleanForSearch(hints[i]);
+            int matchIndex = hintClean.IndexOf(strClean);
+
+            if (matchIndex != -1) // Совпадение найдено!
+            {
+                // ПРАВИЛО 1: Если введена 1 буква, слово ОБЯЗАНО с нее начинаться
+                if (strClean.Length == 1 && matchIndex != 0)
+                    continue;
+
+                candidates.Add((i, matchIndex));
+            }
+        }
+
+        // Если что-то нашли, сортируем по ПРАВИЛУ 2 (чем ближе к началу слова, тем приоритетнее)
+        if (candidates.Count > 0)
+        {
+            // Сортируем по matchIndex (от меньшего к большему). То, что начнется с 0, будет первым.
+            var best = candidates.OrderBy(c => c.matchIndex).First();
+            return best.arrayIndex;
+        }
+
+        // ПРАВИЛО 3: Совпадений нет — сбрасываем фильтр и просто листаем массив дальше по кругу
+        int fallbackIndex = currentIndex + 1;
+        return fallbackIndex >= hints.Length ? 0 : fallbackIndex;
+    }
+
+
 }
 
