@@ -333,6 +333,7 @@ class Program
     static string InputStringWithHints(string inputName, string[] hints, int max = 60)
     {
         string str = "";
+        string userStr = ""; // хранит ТОЛЬКО то, что вбито руками
         int hintsIndex = -1; // Индекс подсказки
         int startingCursorTop = Console.CursorTop; // Запоминаем, где начинается строка ввода
         Console.Write($"введи {inputName}: ");
@@ -359,8 +360,10 @@ class Program
                     if (hints == null || hints.Length == 0) continue;
 
                     // Листаем индекс по кругу
-                    hintsIndex++;
-                    if (hintsIndex >= hints.Length) hintsIndex = 0;
+                    //hintsIndex++;
+                    //if (hintsIndex >= hints.Length) hintsIndex = 0;
+
+                    hintsIndex = FindBestHints(userStr, hints, hintsIndex);                    
 
                     // Стираем старый ввод с экрана
                     ClearUserErrors(startingCursorTop, inputName, "", 0);
@@ -377,18 +380,39 @@ class Program
                 {
                     if (str.Length > 0)
                     {
-                        // Удаляем последний символ из нашей строки
-                        str = str.Substring(0, str.Length - 1);
+                        // Если на экране была длинная подсказка, а пользователь нажал Backspace,
+                        // логично стереть подсказку и вернуться к тому, что он вводил руками
+                        if (str != userStr)
+                        {
+                            str = userStr;
+                        }
 
-                        // Стираем символ на экране (сдвиг назад, пробел, сдвиг назад)
-                        Console.Write("\b \b");
+                        // Стираем один настоящий символ
+                        if (str.Length > 0)
+                        {
+                            str = str.Substring(0, str.Length - 1);
+                            userStr = str; // Синхронизируем запрос
+                        }
+
+                        // Перерисовываем экран через ClearUserErrors, чтобы убрать хвост подсказки
+                        ClearUserErrors(startingCursorTop, inputName, "", 0);
+                        Console.Write(str);
                     }
                 }
 
                 // нажата обычная буква или знак — печатаем
                 else if (!char.IsControl(keyInfo.KeyChar))
                 {
+                    // Если до этого стояла автоподсказка, и пользователь нажал букву,
+                    // он продолжает вводить СВОЙ текст, а не дописывает подсказку
+                    if (str != userStr)
+                    {
+                        str = userStr;
+                    }
+
                     str += keyInfo.KeyChar;
+                    userStr = str; // Запоминаем, что это ввёл именно пользователь
+
                     Console.Write(keyInfo.KeyChar);
                 }
             }
@@ -523,42 +547,42 @@ class Program
     {
         string strClean = CleanForSearch(str);
 
-        // Если ничего не введено, просто листаем по порядку
+        // Если пользователь ничего не ввёл, просто двигаемся к следующему элементу массива по кругу (в случае превышения индекс = 0)
         if (string.IsNullOrEmpty(strClean))
         {
-            int nextIndex = currentIndex + 1;
-            return nextIndex >= hints.Length ? 0 : nextIndex;
+            return (currentIndex + 1) % hints.Length;
         }
 
-        // Список для хранения подходящих кандидатов: (Индекс в массиве, Индекс вхождения подстроки)
-        var candidates = new List<(int arrayIndex, int matchIndex)>();
-
+        // Собираем ИНДЕКСЫ всех слов, которые начинаются на наш запрос
+        List<int> matchedIndices = new List<int>();
         for (int i = 0; i < hints.Length; i++)
         {
             string hintClean = CleanForSearch(hints[i]);
-            int matchIndex = hintClean.IndexOf(strClean);
-
-            if (matchIndex != -1) // Совпадение найдено!
+            if (hintClean.StartsWith(strClean)) // Ищем совпадение С НАЧАЛА СЛОВА
             {
-                // ПРАВИЛО 1: Если введена 1 буква, слово ОБЯЗАНО с нее начинаться
-                if (strClean.Length == 1 && matchIndex != 0)
-                    continue;
-
-                candidates.Add((i, matchIndex));
+                matchedIndices.Add(i);
             }
         }
 
-        // Если что-то нашли, сортируем по ПРАВИЛУ 2 (чем ближе к началу слова, тем приоритетнее)
-        if (candidates.Count > 0)
+        // Если нашли подходящие слова (например, для "ст" это будут индексы Стола и Стула)
+        if (matchedIndices.Count > 0)
         {
-            // Сортируем по matchIndex (от меньшего к большему). То, что начнется с 0, будет первым.
-            var best = candidates.OrderBy(c => c.matchIndex).First();
-            return best.arrayIndex;
+            // Ищем, есть ли среди найденных индексов тот, который идёт ПОСЛЕ текущего currentIndex
+            foreach (int index in matchedIndices)
+            {
+                if (index > currentIndex)
+                {
+                    return index; // Возвращаем первое подходящее слово впереди
+                }
+            }
+
+            // Если мы уже стояли на самом последнем подходящем слове (или currentIndex был вообще в другом месте),
+            // то сбрасываемся на САМОЕ ПЕРВОЕ слово из нашего отфильтрованного списка (зацикливаем поиск)
+            return matchedIndices[0];
         }
 
-        // ПРАВИЛО 3: Совпадений нет — сбрасываем фильтр и просто листаем массив дальше по кругу
-        int fallbackIndex = currentIndex + 1;
-        return fallbackIndex >= hints.Length ? 0 : fallbackIndex;
+        // Если совпадений вообще нет, просто листаем весь массив дальше по кругу (в случае превышения индекс = 0)
+        return (currentIndex + 1) % hints.Length;        
     }
 
 
